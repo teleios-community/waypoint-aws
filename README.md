@@ -1,5 +1,7 @@
 # Waypoint
 
+> **AWS track.** This is the AWS-track copy of [teleios-community/waypoint](https://github.com/teleios-community/waypoint), kept in step with it automatically. Learners on the AWS track fork this repository; learners on the Azure track fork `waypoint`. The only differences are this note, the database line under Configuration, the decision record in `docs/adr/0000-move-waypoint-to-kubernetes.md` (written for ECS and EKS) and the sync workflow in `.github/workflows/`.
+
 Waypoint is Trecho's passenger app. This repository is the part of it that shows departures: which coach leaves which terminal, from which bay, and when. It also holds the two services behind boarding alerts.
 
 Maintained by the Waypoint team (tech lead: Ibrahim Musa). Questions go to `#waypoint-dev`.
@@ -68,7 +70,7 @@ All of it comes from environment variables.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `DATABASE_URL` | none | `postgres://user:secret@host:5432/database`. Add `?sslmode=require` for a server that insists on TLS, which Azure Database for PostgreSQL does |
+| `DATABASE_URL` | none | `postgres://user:secret@host:5432/database`. Add `?sslmode=require` for a server that insists on TLS, which Amazon RDS for PostgreSQL does when `rds.force_ssl` is on |
 | `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`, `PGSSLMODE` | none | Used when `DATABASE_URL` is unset. Easier than a URL when the secret is generated and full of characters such as `@`, `/` or `#`, which a URL needs percent-encoded |
 | `PORT` | `8080` | Port to listen on |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |

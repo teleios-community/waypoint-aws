@@ -1,0 +1,60 @@
+# Keeps this AWS-track copy in step with teleios-community/waypoint.
+# It runs only in teleios-community/waypoint-aws, never in learners' forks.
+# If a merge conflicts, it opens an issue instead of pushing.
+name: Sync from waypoint
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: sync-from-waypoint
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'teleios-community/waypoint-aws'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Merge upstream main
+        id: merge
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/teleios-community/waypoint.git
+          git fetch --no-tags upstream main
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "Already up to date."
+            echo "result=none" >> "$GITHUB_OUTPUT"
+          elif git merge --no-edit upstream/main; then
+            git push origin HEAD:main
+            echo "result=merged" >> "$GITHUB_OUTPUT"
+          else
+            git merge --abort
+            echo "result=conflict" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open an issue on conflict
+        if: steps.merge.outputs.result == 'conflict'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Sync from waypoint needs a manual merge"
+          open=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq 'length')
+          if [ "$open" = "0" ]; then
+            gh issue create --title "$title" --body "The nightly merge of teleios-community/waypoint main into this repository conflicted ($RUN_URL). Merge upstream/main by hand, keeping this copy's AWS changes."
+          fi
+          exit 1
